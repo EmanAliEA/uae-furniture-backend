@@ -1,14 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { or } from '@prisma/orm-postgres/orm-client';
+import { isEmail, isUUID } from 'class-validator';
+import { UserEntity } from './entities/user.entity.js';
 
 @Injectable()
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(createUserDto: CreateUserDto) { 
+  async create(createUserDto: CreateUserDto) {
     return await this.prisma.orm.public.User.select(
       'id',
       'name',
@@ -24,17 +25,44 @@ export class UsersService {
     return `This action returns all users`;
   }
 
-  async findOne(email:string , phone:string) {
-  return await this.prisma.orm.public.User.select('id', 'name', 'email', 'phone', 'role' , 'isVerified')
-    .where((u) => or(u.email.eq(email), u.phone.eq(phone)))
-    .first();
-}
-
-  update(id: number, updateUserDto: UpdateUserDto) {
-    return `This action updates a #${id} user`;
+  async findOne(data: string): Promise<UserEntity | null> {
+    return await this.prisma.orm.public.User.select(
+      'id',
+      'name',
+      'email',
+      'phone',
+      'password',
+      'accountType',
+      'role',
+      'isVerified',
+    )
+      .where((u) =>
+        isEmail(data)
+          ? u.email.eq(data)
+          : isUUID(data)
+            ? u.id.eq(data)
+            : u.phone.eq(data),
+      )
+      .first();
   }
 
-  remove(id: number) {
+  async update(id: string, updateUserDto: UpdateUserDto) {
+    const updated = await this.prisma.orm.public.User.where({ id })
+      .select(
+        'name',
+        'email',
+        'phone',
+        'isVerified',
+      )
+      .update(updateUserDto);
+
+    if (!updated) {
+      throw new NotFoundException('User not found');
+    }
+    return updated;
+  }
+
+  remove(id: string) {
     return `This action removes a #${id} user`;
   }
 }

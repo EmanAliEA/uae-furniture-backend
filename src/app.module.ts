@@ -8,8 +8,7 @@ import { AuthModule } from './auth/modules/auth.module.js';
 import { UsersModule } from './users/users.module.js';
 import { OtpModule } from './otp/otp.module.js';
 import { RedisModule } from './redis/redis.module.js';
-import { SmsService } from './notification/sms.service.js';
-import { SmsModule } from './notification/notification.module.js';
+import { NotificationModule } from './notification/notification.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -29,9 +28,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     UsersModule,
     OtpModule,
     RedisModule,
-    SmsModule
+    NotificationModule,
   ],
   controllers: [AppController],
-  providers: [AppService, SmsService],
+  providers: [AppService],
 })
 export class AppModule {}

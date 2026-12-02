@@ -22,9 +22,16 @@ export class RegisterDto {
   @IsPhoneNumber()
   phone: string;
 
-  @IsEnum(UserRole)
-  role: UserRole;
-
   @IsString()
   accountType: string;
+}
+
+export class LoginDto {
+  @IsEmail()
+  email: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(18)
+  password: string;
 }

@@ -29,10 +29,6 @@ export class CreateUserDto {
   @IsPhoneNumber()
   phone: string;
 
-  @ValidateIf((_, value) => value !== UserRole.CLIENT)
-  @IsEnum(UserRole)
-  role?: UserRole;
-
   @ValidateIf((_, value) => value !== null)
   @IsString()
   accountType?: string;
