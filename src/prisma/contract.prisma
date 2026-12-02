@@ -1,20 +1,27 @@
 // use prisma-8
-model User {
-  id        Int                @id @default(autoincrement())
-  email     String             @unique
-  username  String?
-  name      String?
-  posts     Post[]
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+enum Role {
+  CLIENT
+  WORKER
+  ADMIN
 }
 
-model Post {
-  id        Int                @id @default(autoincrement())
-  title     String
-  content   String?
-  author    User               @relation(fields: [authorId], references: [id])
-  authorId  Int
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+model User {
+  id          String  @id @onCreate(uuid(7))
+  name        String
+  email       String  @unique
+  phone       String  @unique
+  password    String
+  accountType String? // clients only; values to be decided
+  role        Role?   @default(CLIENT)
+  isVerified  Boolean @default(false)
+
+  @@map("user")
+}
+
+model Profile {
+  id     String @id @onCreate(uuid(7))
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@map("profile")
 }

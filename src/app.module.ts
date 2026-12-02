@@ -4,6 +4,12 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { AuthModule } from './auth/modules/auth.module.js';
+import { UsersModule } from './users/users.module.js';
+import { OtpModule } from './otp/otp.module.js';
+import { RedisModule } from './redis/redis.module.js';
+import { SmsService } from './notification/sms.service.js';
+import { SmsModule } from './notification/notification.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -18,9 +24,14 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'uae-furniture-backend',
     }),
     ConfigModule.forRoot({ isGlobal: true }),
-    PrismaModule
+    PrismaModule,
+    AuthModule,
+    UsersModule,
+    OtpModule,
+    RedisModule,
+    SmsModule
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, SmsService],
 })
 export class AppModule {}

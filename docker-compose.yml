@@ -26,10 +26,20 @@ services:
     volumes:
       - redisdata:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: [ "CMD", "redis-cli", "ping" ]
       interval: 5s
       timeout: 3s
       retries: 5
+  pgweb:
+    image: sosedoff/pgweb
+    container_name: uae_furniture_pgweb
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres_password@postgres:5432/uae_furniture_db?sslmode=disable
+    depends_on:
+      - postgres
 
 volumes:
   pgdata:
