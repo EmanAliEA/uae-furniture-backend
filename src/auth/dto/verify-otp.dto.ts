@@ -1,16 +1,10 @@
-import { IsEmail, IsEnum, IsOptional, IsPhoneNumber, IsString, Matches, MaxLength, MinLength, ValidateIf } from "class-validator";
-import { db } from "../../prisma/db.js";
-
-
-
-export const UserRole = db.enums.public.Role.members;
-export type UserRole = (typeof UserRole)[keyof typeof UserRole];
+import { IsPhoneNumber, IsString, Matches } from 'class-validator';
 
 export class verifyOtpDto {
   @IsPhoneNumber()
-  phone:string 
+  phone: string;
 
   @IsString()
   @Matches(/^\d{6}$/)
-  otp:string
+  otp: string;
 }

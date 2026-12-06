@@ -1,56 +1,73 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Header } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { AuthService } from '../services/auth.service.js';
 import { LoginDto, RegisterDto } from '../dto/register.dto.js';
 import { ResetPassDto } from '../dto/reset-password.dto.js';
+import { Public } from '@nestjs/authentication';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
-    /**
-   * Register a new client and send OTP
+  /**
    * @throws {400} Validation failed
    * @throws {409} Email or phone number already exists
    */
+  @Public() // skip guard authentication
+  @Throttle({ default: { limit: 3, ttl: 60_000 } }) // max 3 attempts per minute per IP
   @Post('register')
   register(@Body() createAuthDto: RegisterDto) {
     return this.authService.register(createAuthDto);
   }
-/**
-   * Sign in with email and password
+
+  /**
    * @throws {401} Invalid password
    * @throws {404} User not found
    */
+  @Public()
   @Post('login')
-  login(@Body() loginDto:LoginDto) {
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } }) // max 5 attempts per minute per IP
+  login(@Body() loginDto: LoginDto) {
     return this.authService.login(loginDto);
   }
 
-@Patch('change-password')
-changePassword(){
-  return this.authService.changePassword()
-}
- /**
-   * Reset password using OTP
+  @Patch('change-password')
+  changePassword() {
+    return this.authService.changePassword();
+  }
+  /**
    * @throws {400} Invalid or expired OTP
    * @throws {404} User not found
    * @returns {message: string, status: boolean}
    */
-@Patch('reset-password')
-resetPassword(@Body() data:ResetPassDto)
-{
-  return this.authService.resetPassword(data)
-}  
-/**
-   * Send password-reset OTP to email or phone
+  @Public()
+  @Throttle({ default: { limit: 3, ttl: 60_000 } }) // max 3 attempts per minute per IP
+  @Patch('reset-password')
+  resetPassword(@Body() data: ResetPassDto) {
+    return this.authService.resetPassword(data);
+  }
+  /**
+   * @throws {200}
    * @throws {404} User not found
    */
-@Patch('forget-password')
-forgetPassword(@Body('mail-phone') data:string){
-  return this.authService.forgetPassword(data)
-}
+  @Public()
+  @Throttle({ default: { limit: 3, ttl: 60_000 } }) // max 3 attempts per minute per IP
+  @Patch('forget-password')
+  forgetPassword(@Body('mail-phone') data: string) {
+    return this.authService.forgetPassword(data);
+  }
 
-@Delete('logOut')
+  @Post('logOut')
   logOut(@Param('id') id: string) {
     return this.authService.logOut();
   }

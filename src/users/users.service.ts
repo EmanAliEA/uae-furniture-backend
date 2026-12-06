@@ -46,14 +46,17 @@ export class UsersService {
       .first();
   }
 
+  async findCredentials(
+    email: string,
+  ): Promise<{ id: string; password: string; isVerified: boolean } | null> {
+    return this.prisma.orm.public.User.select('id', 'password', 'isVerified')
+      .where((u) => u.email.eq(email))
+      .first();
+  }
+
   async update(id: string, updateUserDto: UpdateUserDto) {
     const updated = await this.prisma.orm.public.User.where({ id })
-      .select(
-        'name',
-        'email',
-        'phone',
-        'isVerified',
-      )
+      .select('name', 'email', 'phone', 'isVerified')
       .update(updateUserDto);
 
     if (!updated) {

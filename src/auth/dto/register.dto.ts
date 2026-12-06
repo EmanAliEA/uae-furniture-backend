@@ -1,11 +1,12 @@
-import { IsEmail, IsBoolean,IsEnum, IsOptional, IsPhoneNumber, IsString, MaxLength, MinLength, ValidateIf } from "class-validator";
-import { db } from "../../prisma/db.js";
-
-
-
-export const UserRole = db.enums.public.Role.members;
-export type UserRole = (typeof UserRole)[keyof typeof UserRole];
-
+import {
+  IsEmail,
+  IsBoolean,
+  IsOptional,
+  IsPhoneNumber,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 export class RegisterDto {
   @IsString()
   name: string;
@@ -34,4 +35,8 @@ export class LoginDto {
   @MinLength(8)
   @MaxLength(18)
   password: string;
+
+  @IsOptional()
+  @IsBoolean()
+  rememberMe?: boolean = false;
 }

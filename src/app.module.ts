@@ -2,13 +2,14 @@ import { Module } from '@nestjs/common';
 import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { AuthModule } from './auth/modules/auth.module.js';
 import { UsersModule } from './users/users.module.js';
 import { OtpModule } from './otp/otp.module.js';
 import { RedisModule } from './redis/redis.module.js';
-import { NotificationModule } from './notification/notification.module.js';
+import { AuthenticationModule } from '@nestjs/authentication';
+import { RateLimitModule } from './common/rate-limit.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -28,7 +29,18 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     UsersModule,
     OtpModule,
     RedisModule,
-    NotificationModule,
+    AuthenticationModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        accessToken: {
+          key: config.getOrThrow<string>('JWT_SECRET'),
+          ttl: '15m',
+        },
+        // Set `refreshToken: false` if you want access tokens only; otherwise
+        // TokenService issues rotating refresh tokens too (use a Redis store in prod).
+      }),
+    }),
+    RateLimitModule,
   ],
   controllers: [AppController],
   providers: [AppService],
