@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { LogMailTransport, MailModule, ResendTransport } from '@nestjs/mail';
-import { SmsService } from './sms.service.js';
-import { EmailService } from './email.service.js';
+import { SmsService } from '../services/sms.service.js';
+import { EmailService } from '../services/email.service.js';
 
 @Module({
   imports: [

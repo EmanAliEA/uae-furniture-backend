@@ -93,6 +93,13 @@
                   "kind": "scalar"
                 }
               },
+              "clerkUserId": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "email": {
                 "nullable": false,
                 "type": {
@@ -122,14 +129,14 @@
                 }
               },
               "password": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
               "phone": {
-                "nullable": false,
+                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -154,6 +161,9 @@
               "fields": {
                 "accountType": {
                   "column": "accountType"
+                },
+                "clerkUserId": {
+                  "column": "clerkUserId"
                 },
                 "email": {
                   "column": "email"
@@ -254,6 +264,11 @@
                   "dataType": "pg/text",
                   "nullable": true
                 },
+                "clerkUserId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": true
+                },
                 "email": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
@@ -281,12 +296,12 @@
                 "password": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "phone": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "nullable": false
+                  "nullable": true
                 },
                 "role": {
                   "codecId": "pg/text@1",
@@ -321,6 +336,11 @@
                   "columns": [
                     "phone"
                   ]
+                },
+                {
+                  "columns": [
+                    "clerkUserId"
+                  ]
                 }
               ]
             }
@@ -340,7 +360,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "10d65717de8e5f19ef401e67a2576ed981327dd5612c5cabcccabbab0850d2d7"
+    "storageHash": "83c6647344d269d80e656f41eaf0446aead97fb767056c348f1e27a08d59d85e"
   },
   "execution": {
     "executionHash": "6c9b614479151a5621b1c2575c63df2e9d2337c37dbf5ddd718554c5a5fff057",

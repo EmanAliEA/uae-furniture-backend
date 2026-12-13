@@ -3,16 +3,17 @@ import {
   Post,
   Body,
   Patch,
-  Param,
-  Delete,
   HttpCode,
   HttpStatus,
+  Get,
+  UseGuards,
+  Req,
 } from '@nestjs/common';
 import { AuthService } from '../services/auth.service.js';
-import { LoginDto, RegisterDto } from '../dto/register.dto.js';
-import { ResetPassDto } from '../dto/reset-password.dto.js';
+import { LoginDto, RegisterDto, ResetPassDto } from '../dto/auth.dto.js';
 import { Public } from '@nestjs/authentication';
 import { Throttle } from '@nestjs/throttler';
+import { ClerkAuthGuard } from '../clerk-auth.guard.js';
 
 @Controller('auth')
 export class AuthController {
@@ -41,10 +42,6 @@ export class AuthController {
     return this.authService.login(loginDto);
   }
 
-  @Patch('change-password')
-  changePassword() {
-    return this.authService.changePassword();
-  }
   /**
    * @throws {400} Invalid or expired OTP
    * @throws {404} User not found
@@ -56,6 +53,7 @@ export class AuthController {
   resetPassword(@Body() data: ResetPassDto) {
     return this.authService.resetPassword(data);
   }
+
   /**
    * @throws {200}
    * @throws {404} User not found
@@ -67,8 +65,22 @@ export class AuthController {
     return this.authService.forgetPassword(data);
   }
 
-  @Post('logOut')
-  logOut(@Param('id') id: string) {
-    return this.authService.logOut();
+  /**
+   * @throws {200}
+   * @throws {401} Invalid or expired refresh token
+   */
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } }) // max 5 attempts per minute per IP
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  refresh(@Body('refreshToken') refreshToken: string) {
+    return this.authService.refresh(refreshToken);
+  }
+
+  @Public()
+  @UseGuards(ClerkAuthGuard)
+  @Get('clerk')
+  clerkAuth(@Req() req: Request & { user: { id: string } }) {
+    return this.authService.issueClerkTokens(req.user.id);
   }
 }

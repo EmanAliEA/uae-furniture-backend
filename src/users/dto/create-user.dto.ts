@@ -1,12 +1,11 @@
 import {
+  IsBoolean,
   IsEmail,
-  IsEnum,
   IsPhoneNumber,
   IsString,
   MaxLength,
   MinLength,
   ValidateIf,
-  IsBoolean
 } from 'class-validator';
 import { db } from '../../prisma/db.js';
 
@@ -32,4 +31,18 @@ export class CreateUserDto {
   @ValidateIf((_, value) => value !== null)
   @IsString()
   accountType?: string;
+}
+
+export class ClerkUserDto {
+  @IsString()
+  clerkUserId: string;
+
+  @IsEmail()
+  email: string;
+
+  @IsString()
+  name: string;
+
+  @IsBoolean()
+  isVerified: boolean;
 }

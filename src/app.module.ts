@@ -6,10 +6,11 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { AuthModule } from './auth/modules/auth.module.js';
 import { UsersModule } from './users/users.module.js';
-import { OtpModule } from './otp/otp.module.js';
+import { OtpModule } from './auth/modules/otp.module.js';
 import { RedisModule } from './redis/redis.module.js';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { RateLimitModule } from './common/rate-limit.module.js';
+import { ClerkClientProvider } from './auth/providers/clerk-client.provider.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -43,6 +44,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     RateLimitModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, ClerkClientProvider],
 })
 export class AppModule {}

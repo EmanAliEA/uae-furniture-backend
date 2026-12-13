@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { CreateUserDto } from './dto/create-user.dto.js';
-import { UpdateUserDto } from './dto/update-user.dto.js';
+import { ClerkUserDto, CreateUserDto } from './dto/create-user.dto.js';
+import { UpdateClerkUserDto, UpdateUserDto } from './dto/update-user.dto.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { isEmail, isUUID } from 'class-validator';
 import { UserEntity } from './entities/user.entity.js';
@@ -9,7 +9,7 @@ import { UserEntity } from './entities/user.entity.js';
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(createUserDto: CreateUserDto) {
+  async create(createUserDto: CreateUserDto | ClerkUserDto) {
     return await this.prisma.orm.public.User.select(
       'id',
       'name',
@@ -32,9 +32,8 @@ export class UsersService {
       'email',
       'phone',
       'password',
-      'accountType',
-      'role',
       'isVerified',
+      'clerkUserId',
     )
       .where((u) =>
         isEmail(data)
@@ -46,15 +45,21 @@ export class UsersService {
       .first();
   }
 
-  async findCredentials(
-    email: string,
-  ): Promise<{ id: string; password: string; isVerified: boolean } | null> {
-    return this.prisma.orm.public.User.select('id', 'password', 'isVerified')
+  async findCredentials(email: string): Promise<{
+    id: string;
+    password: string | null;
+    isVerified: boolean;
+  } | null> {
+    return await this.prisma.orm.public.User.select(
+      'id',
+      'password',
+      'isVerified',
+    )
       .where((u) => u.email.eq(email))
       .first();
   }
 
-  async update(id: string, updateUserDto: UpdateUserDto) {
+  async update(id: string, updateUserDto: UpdateUserDto | UpdateClerkUserDto) {
     const updated = await this.prisma.orm.public.User.where({ id })
       .select('name', 'email', 'phone', 'isVerified')
       .update(updateUserDto);
@@ -63,6 +68,35 @@ export class UsersService {
       throw new NotFoundException('User not found');
     }
     return updated;
+  }
+
+  async findByClerkId(clerkUserId: string) {
+    return await this.prisma.orm.public.User.select(
+      'id',
+      'name',
+      'email',
+      'phone',
+      'accountType',
+      'role',
+      'isVerified',
+    )
+      .where((u) => u.clerkUserId.eq(clerkUserId))
+      .first();
+  }
+
+  async syncClerkUser(data: ClerkUserDto) {
+    // 1. Check if an account already exists with this email -> link clerkUserId
+    const existUser = await this.prisma.orm.public.User.select(
+      'id',
+      'isVerified',
+    )
+      .where((u) => u.email.eq(data.email))
+      .first();
+
+    if (existUser)
+      return await this.update(existUser.id, { clerkUserId: data.clerkUserId });
+    // 2. Brand-new user -> insert into PostgreSQL
+    return await this.create({ ...data, isVerified: true });
   }
 
   remove(id: string) {

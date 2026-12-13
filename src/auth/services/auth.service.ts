@@ -4,11 +4,11 @@ import {
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { LoginDto, RegisterDto } from '../dto/register.dto.js';
+import { LoginDto, RegisterDto, ResetPassDto } from '../dto/auth.dto.js';
 import { UsersService } from '../../users/users.service.js';
-import { OtpService } from '../../otp/otp.service.js';
+import { OtpService } from './otp.service.js';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
-import { ResetPassDto } from '../dto/reset-password.dto.js';
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -17,10 +17,13 @@ export class AuthService {
     private readonly passwordHasher: PasswordHasher,
     private readonly tokenService: TokenService,
   ) {}
+
+  SHORT_SESSION_MS = 24 * 60 * 60 * 1000; // 24h when rememberMe is false
+
   async register(registerDto: RegisterDto) {
     // check if email or phone already exists
     const existingUser = await this.usersService.findOne(
-      registerDto.phone || registerDto.email,
+      registerDto.email ?? registerDto.phone,
     );
     if (existingUser) {
       if (existingUser.email === registerDto.email) {
@@ -37,7 +40,7 @@ export class AuthService {
     // create user with pending status till check otp
     await this.usersService.create(registerDto);
     // after creating account , he will login or not
-    return 'This action adds a new auth';
+    return 'User created successfully';
   }
 
   async login(data: LoginDto) {
@@ -45,21 +48,56 @@ export class AuthService {
     const user = await this.usersService.findCredentials(data.email);
     const isPasswordValid = await this.passwordHasher.verify(
       data.password,
-      user?.password,
+      user?.password ?? undefined,
     );
     if (!isPasswordValid || !user) {
       throw new UnauthorizedException('Invalid email or password');
     }
+    const rememberMe = Boolean(data.rememberMe);
     // returns { accessToken, expiresIn, refreshToken }
-    return { token: await this.tokenService.issue(user.id) };
+    const tokens = await this.tokenService.issue(user.id, {
+      method: 'password',
+      claims: {
+        rememberMe,
+        signedInAt: Date.now(),
+      },
+    });
+
+    return {
+      ...tokens,
+      rememberMe, // tells frontend whether to persist in localStorage vs sessionStorage
+    };
   }
 
-  logOut() {
-    return `This action returns a auth`;
+  async issueClerkTokens(userId: string) {
+    const tokens = await this.tokenService.issue(userId, {
+      method: 'clerk',
+      claims: {
+        rememberMe: true,
+        signedInAt: Date.now(),
+      },
+    });
+    return {
+      ...tokens,
+      rememberMe: true,
+    };
   }
 
-  changePassword() {
-    return `This action updates a auth`;
+  async refresh(refreshToken: string) {
+    return await this.tokenService.refresh(refreshToken, {
+      claims: (current) => {
+        const signedInAt = Number(current.signedInAt ?? 0);
+        if (
+          !current.rememberMe &&
+          Date.now() - signedInAt > this.SHORT_SESSION_MS
+        ) {
+          throw new UnauthorizedException(
+            'Session expired, please sign in again',
+          );
+        }
+        return current;
+      },
+    });
   }
 
   async resetPassword(dto: ResetPassDto) {
@@ -68,14 +106,12 @@ export class AuthService {
     if (!user) {
       throw new NotFoundException('User not found');
     }
-    // check otp
-    await this.otpService.verifyOtp(user.id, 'reset', dto.otp);
     // then generate new password and hash it && update it
     await this.usersService.update(user.id, {
       password: await this.passwordHasher.hash(dto.newPassword),
     });
     // login after reset password and return token
-    return { message: 'Password reset successfully' };
+    return await this.login({ email: dto.data, password: dto.newPassword });
   }
 
   async forgetPassword(data: string) {
@@ -88,7 +124,6 @@ export class AuthService {
     // send otp
     await this.otpService.sendOtp({
       userId: existingUser.id,
-      purpose: 'reset',
       channel: data.includes('@') ? 'email' : 'sms',
       to: data,
     });
@@ -97,9 +132,5 @@ export class AuthService {
       message: 'Verification code sent successfully',
       expiresIn: 300, // seconds (handy so the frontend can show a 5-minute timer)
     };
-  }
-
-  getProfile() {
-    return `This action returns a auth`;
   }
 }

@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'10d65717de8e5f19ef401e67a2576ed981327dd5612c5cabcccabbab0850d2d7'>;
+  StorageHashBase<'83c6647344d269d80e656f41eaf0446aead97fb767056c348f1e27a08d59d85e'>;
 export type ExecutionHash =
   ExecutionHashBase<'6c9b614479151a5621b1c2575c63df2e9d2337c37dbf5ddd718554c5a5fff057'>;
 export type ProfileHash =
@@ -332,6 +332,7 @@ export namespace Models {
   };
   export type public_User = {
     accountType: FieldOutputTypes['public']['User']['accountType'];
+    clerkUserId: FieldOutputTypes['public']['User']['clerkUserId'];
     email: FieldOutputTypes['public']['User']['email'];
     id: FieldOutputTypes['public']['User']['id'];
     isVerified: FieldOutputTypes['public']['User']['isVerified'];
@@ -409,6 +410,12 @@ type ContractBase = Omit<
                   readonly nullable: true;
                   readonly many: false;
                 };
+                readonly clerkUserId: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                  readonly many: false;
+                };
                 readonly email: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
@@ -440,13 +447,13 @@ type ContractBase = Omit<
                 readonly password: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly phone: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
+                  readonly nullable: true;
                   readonly many: false;
                 };
                 readonly role: {
@@ -464,6 +471,7 @@ type ContractBase = Omit<
               uniques: readonly [
                 { readonly columns: readonly ['email'] },
                 { readonly columns: readonly ['phone'] },
+                { readonly columns: readonly ['clerkUserId'] },
               ];
               indexes: readonly [];
               foreignKeys: readonly [];
@@ -529,6 +537,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly clerkUserId: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly email: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -546,11 +558,11 @@ type ContractBase = Omit<
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly password: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly phone: {
-                readonly nullable: false;
+                readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
               readonly role: {
@@ -564,6 +576,7 @@ type ContractBase = Omit<
               readonly namespaceId: 'public';
               readonly fields: {
                 readonly accountType: { readonly column: 'accountType' };
+                readonly clerkUserId: { readonly column: 'clerkUserId' };
                 readonly email: { readonly column: 'email' };
                 readonly id: { readonly column: 'id' };
                 readonly isVerified: { readonly column: 'isVerified' };

@@ -8,7 +8,18 @@ describe('AuthController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
-      providers: [AuthService],
+      providers: [
+        {
+          provide: AuthService,
+          useValue: {
+            register: vi.fn(),
+            login: vi.fn(),
+            resetPassword: vi.fn(),
+            forgetPassword: vi.fn(),
+            refresh: vi.fn(),
+          },
+        },
+      ],
     }).compile();
 
     controller = module.get<AuthController>(AuthController);
