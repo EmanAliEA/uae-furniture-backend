@@ -20,25 +20,42 @@ export class AuthService {
 
   SHORT_SESSION_MS = 24 * 60 * 60 * 1000; // 24h when rememberMe is false
 
+  private isUniqueViolation(error: unknown): boolean {
+    if (!error || typeof error !== 'object') return false;
+    const err = error as { code?: unknown; cause?: { code?: unknown } };
+    return err.code === '23505' || err.cause?.code === '23505';
+  }
+
   async register(registerDto: RegisterDto) {
     // check if email or phone already exists
-    const existingUser = await this.usersService.findOne(
-      registerDto.email ?? registerDto.phone,
-    );
-    if (existingUser) {
-      if (existingUser.email === registerDto.email) {
-        throw new ConflictException('Email already exists');
-      }
-      if (existingUser.phone === registerDto.phone) {
-        throw new ConflictException('Phone number already exists');
-      }
+    const [existingByEmail, existingByPhone] = await Promise.all([
+      this.usersService.findOne(registerDto.email),
+      registerDto.phone
+        ? this.usersService.findOne(registerDto.phone)
+        : Promise.resolve(null),
+    ]);
+    if (existingByEmail) {
+      throw new ConflictException('Email already exists');
+    }
+    if (existingByPhone) {
+      throw new ConflictException('Phone number already exists');
     }
     //hash password
-    registerDto.password = await this.passwordHasher.hash(registerDto.password);
+    const hashedPassword = await this.passwordHasher.hash(registerDto.password);
 
     //send otp or not
     // create user with pending status till check otp
-    await this.usersService.create(registerDto);
+    try {
+      await this.usersService.create({
+        ...registerDto,
+        password: hashedPassword,
+      });
+    } catch (error: unknown) {
+      if (this.isUniqueViolation(error)) {
+        throw new ConflictException('Email or phone number already exists');
+      }
+      throw error;
+    }
     // after creating account , he will login or not
     return 'User created successfully';
   }
@@ -46,11 +63,14 @@ export class AuthService {
   async login(data: LoginDto) {
     // check if user exists and password correct and user verified
     const user = await this.usersService.findCredentials(data.email);
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
     const isPasswordValid = await this.passwordHasher.verify(
       data.password,
-      user?.password ?? undefined,
+      user.password,
     );
-    if (!isPasswordValid || !user) {
+    if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid email or password');
     }
     const rememberMe = Boolean(data.rememberMe);
@@ -65,7 +85,6 @@ export class AuthService {
 
     return {
       ...tokens,
-      rememberMe, // tells frontend whether to persist in localStorage vs sessionStorage
     };
   }
 
