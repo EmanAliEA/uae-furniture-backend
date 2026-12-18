@@ -37,6 +37,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
           key: config.getOrThrow<string>('JWT_SECRET'),
           ttl: '15m',
         },
+        password: {
+          logN: 15,
+        },
         allowInMemoryStorage: true,
         // Set `refreshToken: false` if you want access tokens only; otherwise
         // TokenService issues rotating refresh tokens too (use a Redis store in prod).
