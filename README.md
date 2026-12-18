@@ -1,126 +1,167 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# UAE Furniture Backend API
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend REST API for the UAE Furniture platform, built with **NestJS 12**, **PostgreSQL 16**, **Prisma 8**, and **Redis 7**.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+---
 
-## Description
+## What This Project Contains
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- **Authentication (`src/auth/`):** Email/password auth with JWT access & refresh tokens (`@nestjs/authentication`), Clerk integration (`@clerk/backend`), and OTP verification via SMS (Twilio) and Email (Resend).
+- **Users (`src/users/`):** User management (`User` & `Profile` models with `CLIENT`, `WORKER`, and `ADMIN` roles).
+- **Database (`src/prisma/`):** Contract-first **Prisma 8** (`@prisma/orm-postgres`) setup with PostgreSQL.
+- **Caching & OTP Store (`src/redis/`):** Redis (`ioredis`) for OTP storage and caching.
+- **Security & API Docs (`src/main.ts`, `src/common/`):** Built-in security headers, response compression, CORS, DTO validation (`class-validator`), rate limiting (`@nestjs/throttler`), and interactive Swagger docs at `/docs`.
+- **Observability:** Instrumented with **NestJS Observe** for traces, logs, metrics, and error tracking.
 
-## Project setup
+### Folder Structure
 
-```bash
-$ pnpm install
+```text
+src/
+├── main.ts                # App bootstrap, security headers, validation, Swagger (/docs)
+├── app.module.ts          # Root module
+├── auth/                  # Auth, Clerk provider, OTP, SMS & Email notification modules
+├── users/                 # Users controller, service, DTOs, entities
+├── prisma/                # Prisma 8 contract (contract.prisma), generated types, db client
+├── redis/                 # Redis client service (ioredis)
+└── common/                # Shared modules (rate limiting)
+migrations/                # Prisma 8 database migrations
+test/                      # End-to-end tests
 ```
 
-## Compile and run the project
+---
+
+## What You Need to Run It
+
+- **Node.js** 22+ (or 24)
+- **pnpm** (`npm i -g pnpm`)
+- **Docker & Docker Compose** (for local PostgreSQL 16 and Redis 7)
+- **Environment variables** in `.env` (see [.env.example](./.env.example)):
+  - **Required:** `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `CLERK_SECRET_KEY`, `CLERK_PUBLISHABLE_KEY`
+  - **Optional (dev defaults exist):** `PORT` (`3000`), `REDIS_KEY_PREFIX`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `RESEND_API_KEY`, `MAIL_FROM`, `OBSERVE_APP_KEY`, `OBSERVE_APP_SECRET`
+
+---
+
+## Steps to Run for the First Time
+
+### 1. Install dependencies
 
 ```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
+pnpm install
 ```
 
-## Run tests
+### 2. Create your `.env` file
+
+Copy [.env.example](./.env.example) to `.env` and fill in your values:
 
 ```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
+cp .env.example .env
 ```
 
-## Deployment
+Example local `.env`:
+```env
+PORT=3000
+NODE_ENV=development
+DATABASE_URL="postgresql://postgres:postgres_password@localhost:5432/uae_furniture_db?schema=public"
+REDIS_URL="redis://localhost:6379"
+JWT_SECRET="replace-with-a-long-random-secret"
+CLERK_SECRET_KEY="sk_test_..."
+CLERK_PUBLISHABLE_KEY="pk_test_..."
+```
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+*(Generate a strong `JWT_SECRET` with `openssl rand -hex 32`.)*
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### 3. Start PostgreSQL and Redis with Docker
 
 ```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
+docker compose up -d
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Default local services & ports (overrideable via `.env`):
 
-## Observability
+| Service | Local URL / Port |
+| :--- | :--- |
+| PostgreSQL 16 | `localhost:5432` |
+| Redis 7 | `localhost:6379` |
+| pgweb (Postgres UI) | `http://localhost:8081` |
+| Redis Commander (Redis UI) | `http://localhost:8082` |
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-This project is already instrumented. To connect it, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+### 4. Generate Prisma types & apply database migrations
 
 ```bash
-$ npx @nestjs/observe link
+pnpm run contract:emit
+npx prisma db migrate
 ```
 
-It writes the app key and secret into `.env` and makes every `nest start` script (`start`, `start:dev`, `start:debug`) load it. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+### 5. Start the server
 
-Or do it by hand: create an application and an API key at [observe.nestjs.com](https://observe.nestjs.com), and set the pair as `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment the app runs in.
+```bash
+# Development (watch mode)
+pnpm run start:dev
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+# Production build & start
+pnpm run build
+pnpm run start:prod
+```
 
-## Resources
+- **API:** `http://localhost:3000`
+- **Swagger Docs:** `http://localhost:3000/docs`
 
-Check out a few resources that may come in handy when working with NestJS:
+---
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+## Steps to Update the Database (Prisma 8)
 
-## Support
+Whenever you edit models or fields in [src/prisma/contract.prisma](./src/prisma/contract.prisma):
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+### Recommended Workflow (with Git-tracked migrations)
 
-## Stay in touch
+```bash
+# 1. Format the contract
+npx prisma contract format
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+# 2. Regenerate contract.json and contract.d.ts
+pnpm run contract:emit
 
-## License
+# 3. Create a migration plan in migrations/app/
+npx prisma migration plan --name describe_your_change
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+# 4. Apply the migration to PostgreSQL
+npx prisma db migrate
+```
+
+Commit `src/prisma/contract.prisma`, `src/prisma/contract.json`, `src/prisma/contract.d.ts`, and `migrations/` to Git.
+
+### Quick Local Prototyping (without migration files)
+
+```bash
+pnpm run contract:emit
+npx prisma db update
+```
+
+For full Prisma 8 syntax rules, first-time baseline setup, and error troubleshooting, see **[PRISMA_GUIDE.md](./PRISMA_GUIDE.md)**.
+
+---
+
+## Useful Scripts
+
+| Command | Description |
+| :--- | :--- |
+| `pnpm run start:dev` | Run in development watch mode |
+| `pnpm run build` | Compile TypeScript to `dist/` |
+| `pnpm run start:prod` | Run compiled production server |
+| `pnpm run contract:emit` | Regenerate Prisma 8 contract & types |
+| `pnpm test` | Run unit tests (Vitest) |
+| `pnpm run test:e2e` | Run end-to-end tests |
+| `pnpm run lint` | Lint code (Oxlint) |
+| `pnpm run format` | Format code (Prettier) |
+
+---
+
+## Observability (Optional)
+
+To connect [NestJS Observe](https://observe.nestjs.com) for tracing, logs, and error tracking:
+
+```bash
+npx @nestjs/observe link
+```
+
+Approve the code in your browser to write `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` into `.env`.
