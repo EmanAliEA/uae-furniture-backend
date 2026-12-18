@@ -1,5 +1,7 @@
 import {
   BadRequestException,
+  HttpException,
+  HttpStatus,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -30,12 +32,27 @@ export class OtpService {
     return await this.redisService.setValue(key, otp, 300); // 5 min
   }
 
+  // check if an unexpired OTP already exists for this user
+  async checkOtpBeforeTTL(userId: string): Promise<void> {
+    const ttl = await this.redisService.getTtl(`otp:${userId}`);
+    if (ttl > 0) {
+      throw new HttpException(
+        {
+          message: `An OTP was already sent. Please wait ${ttl} seconds before requesting a new one.`,
+          retryAfter: ttl,
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+  }
+
   // send Otp
   async sendOtp(options: {
     userId: string;
     channel: 'sms' | 'email' | null;
     to: string; // user.phone or user.email
   }): Promise<void | string> {
+    await this.checkOtpBeforeTTL(options.userId);
     const otp = this.generateOtp();
     await this.storeOtp(options.userId, otp);
     if (options.channel === 'sms') {
@@ -63,6 +80,8 @@ export class OtpService {
         'No phone number is registered on this account',
       );
     }
+
+    await this.checkOtpBeforeTTL(user.id);
 
     const otp = await this.sendOtp({
       userId: user.id,
@@ -96,5 +115,9 @@ export class OtpService {
     return {
       message: 'Verification code verified successfully',
     };
+  }
+
+  async delValue(key: string) {
+    return await this.redisService.delValue(key);
   }
 }

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   NotFoundException,
@@ -125,12 +126,29 @@ export class AuthService {
     if (!user) {
       throw new NotFoundException('User not found');
     }
+
+    // verify otp by userId
+    await this.otpService.verifyOtp({
+      data: user.id,
+      otp: dto.otp,
+    });
+
+    // after verify otp, del it from redis
+    await this.otpService.delValue(user.id);
+
+    // check newPassword  == confirm Password
+    if (dto.newPassword !== dto.confirmPassword) {
+      throw new BadRequestException('Passwords do not match');
+    }
+
     // then generate new password and hash it && update it
     await this.usersService.update(user.id, {
       password: await this.passwordHasher.hash(dto.newPassword),
     });
-    // login after reset password and return token
-    return await this.login({ email: dto.data, password: dto.newPassword });
+
+    return {
+      message: 'Password reset successfully',
+    };
   }
 
   async forgetPassword(data: string) {

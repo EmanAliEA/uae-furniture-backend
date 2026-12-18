@@ -1,4 +1,8 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  HttpException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { OtpService } from '../services/otp.service.js';
 import { RedisService } from '../../redis/redis.service.js';
@@ -11,6 +15,7 @@ describe('OtpService', () => {
   const redisMock = {
     setValue: vi.fn().mockResolvedValue('OK'),
     getValue: vi.fn(),
+    getTtl: vi.fn().mockResolvedValue(-2),
     delValue: vi.fn(),
   };
   const smsMock = { sendSms: vi.fn().mockResolvedValue(undefined) };
@@ -93,6 +98,15 @@ describe('OtpService', () => {
 
     expect(redisMock.getValue).toHaveBeenCalledWith('otp:user-1');
     expect(redisMock.delValue).toHaveBeenCalledWith('otp:user-1');
+  });
+
+  it('throws Too Many Requests when an active OTP already exists', async () => {
+    redisMock.getTtl.mockResolvedValueOnce(180);
+
+    await expect(service.checkOtpBeforeTTL('user-1')).rejects.toThrow(
+      HttpException,
+    );
+    expect(redisMock.setValue).not.toHaveBeenCalled();
   });
 
   it('throws BadRequestException on invalid OTP', async () => {

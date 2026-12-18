@@ -46,7 +46,15 @@ export class ResetPassDto {
   data: string; // email or phone
 
   @IsString()
+  otp: string;
+
+  @IsString()
   @MinLength(8)
   @MaxLength(18)
   newPassword: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(18)
+  confirmPassword: string;
 }
