@@ -1,6 +1,7 @@
 import {
   IsEmail,
   IsBoolean,
+  IsNotEmpty,
   IsOptional,
   IsPhoneNumber,
   IsString,
@@ -37,16 +38,22 @@ export class LoginDto {
   password: string;
 
   @IsOptional()
-  @IsBoolean()
-  rememberMe?: boolean = false;
+  @IsString()
+  rememberMe?: string = 'false';
 }
 
 export class ResetPassDto {
   @IsString()
-  data: string; // email or phone
+  @IsNotEmpty()
+  resetToken: string;
 
   @IsString()
   @MinLength(8)
   @MaxLength(18)
   newPassword: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(18)
+  confirmPassword: string;
 }

@@ -11,7 +11,8 @@ import { RedisModule } from './redis/redis.module.js';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { RateLimitModule } from './common/rate-limit.module.js';
 import { ClerkClientProvider } from './auth/providers/clerk-client.provider.js';
-
+import { join } from 'node:path';
+import { HeaderLocaleResolver, I18nModule, JsonI18nLoader } from '@nestjs/i18n';
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
@@ -46,6 +47,14 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       }),
     }),
     RateLimitModule,
+    I18nModule.forRoot({
+      defaultLocale: 'en',
+      supportedLocales: ['en', 'ar'],
+      loader: new JsonI18nLoader({
+        path: join(import.meta.dirname, 'i18n'),
+      }),
+      resolvers: [new HeaderLocaleResolver('lang')],
+    }),
   ],
   controllers: [AppController],
   providers: [AppService, ClerkClientProvider],
