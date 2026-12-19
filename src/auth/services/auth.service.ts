@@ -9,6 +9,7 @@ import { LoginDto, RegisterDto, ResetPassDto } from '../dto/auth.dto.js';
 import { UsersService } from '../../users/users.service.js';
 import { OtpService } from './otp.service.js';
 import { PasswordHasher, TokenService } from '@nestjs/authentication';
+import { I18nService } from '@nestjs/i18n';
 
 @Injectable()
 export class AuthService {
@@ -17,6 +18,7 @@ export class AuthService {
     private readonly otpService: OtpService,
     private readonly passwordHasher: PasswordHasher,
     private readonly tokenService: TokenService,
+    private readonly i18n: I18nService,
   ) {}
 
   SHORT_SESSION_MS = 24 * 60 * 60 * 1000; // 24h when rememberMe is false
@@ -36,10 +38,10 @@ export class AuthService {
         : Promise.resolve(null),
     ]);
     if (existingByEmail) {
-      throw new ConflictException('Email already exists');
+      throw new ConflictException(this.i18n.t('auth.EMAIL_ALREADY_EXISTS'));
     }
     if (existingByPhone) {
-      throw new ConflictException('Phone number already exists');
+      throw new ConflictException(this.i18n.t('auth.PHONE_ALREADY_EXISTS'));
     }
     //hash password
     const hashedPassword = await this.passwordHasher.hash(registerDto.password);
@@ -53,26 +55,26 @@ export class AuthService {
       });
     } catch (error: unknown) {
       if (this.isUniqueViolation(error)) {
-        throw new ConflictException('Email or phone number already exists');
+        throw new ConflictException(this.i18n.t('auth.USER_ALREADY_EXISTS'));
       }
       throw error;
     }
     // after creating account , he will login or not
-    return 'User created successfully';
+    return this.i18n.t('auth.USER_CREATED');
   }
 
   async login(data: LoginDto) {
     // check if user exists and password correct and user verified
     const user = await this.usersService.findCredentials(data.email);
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(this.i18n.t('auth.USER_NOT_FOUND'));
     }
     const isPasswordValid = await this.passwordHasher.verify(
       data.password,
       user.password,
     );
     if (!isPasswordValid) {
-      throw new UnauthorizedException('Invalid email or password');
+      throw new UnauthorizedException(this.i18n.t('auth.INVALID_CREDENTIALS'));
     }
     const rememberMe = Boolean(data.rememberMe);
     // returns { accessToken, expiresIn, refreshToken }
@@ -121,33 +123,21 @@ export class AuthService {
   }
 
   async resetPassword(dto: ResetPassDto) {
-    //check user exists
-    const user = await this.usersService.findOne(dto.data);
-    if (!user) {
-      throw new NotFoundException('User not found');
-    }
-
-    // verify otp by userId
-    await this.otpService.verifyOtp({
-      data: user.id,
-      otp: dto.otp,
-    });
-
-    // after verify otp, del it from redis
-    await this.otpService.delValue(user.id);
-
-    // check newPassword  == confirm Password
+    // check passwords match first so a typo doesn't consume the reset token
     if (dto.newPassword !== dto.confirmPassword) {
-      throw new BadRequestException('Passwords do not match');
+      throw new BadRequestException(this.i18n.t('auth.PASSWORDS_DO_NOT_MATCH'));
     }
 
-    // then generate new password and hash it && update it
-    await this.usersService.update(user.id, {
+    // verify & consume one-time resetToken from Redis
+    const userId = await this.otpService.consumeResetToken(dto.resetToken);
+
+    // hash new password & update user
+    await this.usersService.update(userId, {
       password: await this.passwordHasher.hash(dto.newPassword),
     });
 
     return {
-      message: 'Password reset successfully',
+      message: this.i18n.t('auth.PASSWORD_RESET_SUCCESSFULLY'),
     };
   }
 
