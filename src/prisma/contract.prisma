@@ -19,6 +19,14 @@ model User {
   @@map("user")
 }
 
+model Profile {
+  id     String @id @onCreate(uuid(7))
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@map("profile")
+}
+
 model HomeContent {
   key     String @id // "hero", "services", "testimonials"
   valueEn Json(storage: jsonb)

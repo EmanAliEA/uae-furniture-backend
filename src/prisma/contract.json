@@ -8,6 +8,10 @@
       "model": "HomeContent",
       "namespace": "public"
     },
+    "profile": {
+      "model": "Profile",
+      "namespace": "public"
+    },
     "setting": {
       "model": "Setting",
       "namespace": "public"
@@ -79,6 +83,54 @@
               },
               "namespaceId": "public",
               "table": "home_content"
+            }
+          },
+          "Profile": {
+            "fields": {
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "userId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "user": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "userId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "User",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "id": {
+                  "column": "id"
+                },
+                "userId": {
+                  "column": "userId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "profile"
             }
           },
           "Setting": {
@@ -265,6 +317,56 @@
               },
               "uniques": []
             },
+            "profile": {
+              "columns": {
+                "id": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "userId": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "unique": [
+                      "userId"
+                    ]
+                  },
+                  "source": {
+                    "columns": [
+                      "userId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "profile"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "user"
+                  }
+                }
+              ],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "userId"
+                  ]
+                }
+              ]
+            },
             "setting": {
               "columns": {
                 "key": {
@@ -402,12 +504,23 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "300d3aa0a95b20adc2a8fc03e1f94cf1c4340f84ddbd2f73c9ef4079fbab21ef"
+    "storageHash": "54c0865bea173e7abfd1c06a992bfcb53ac105261da54b2f267ce6e0df1e215b"
   },
   "execution": {
-    "executionHash": "a481fca2c02f6b50bf7c9807c9b43b108b906e4bfbf88df591e88306dd434218",
+    "executionHash": "6c9b614479151a5621b1c2575c63df2e9d2337c37dbf5ddd718554c5a5fff057",
     "mutations": {
       "defaults": [
+        {
+          "onCreate": {
+            "id": "uuidv7",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "profile",
+            "field": "id",
+            "namespace": "public"
+          }
+        },
         {
           "onCreate": {
             "id": "uuidv7",
