@@ -49,6 +49,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         },
         // Set `refreshToken: false` if you want access tokens only; otherwise
         // TokenService issues rotating refresh tokens too (use a Redis store in prod).
+        allowInMemoryStorage: true,
       }),
     }),
     I18nModule.forRoot({
