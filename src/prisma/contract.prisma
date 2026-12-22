@@ -19,10 +19,18 @@ model User {
   @@map("user")
 }
 
-model Profile {
-  id     String @id @onCreate(uuid(7))
-  userId String @unique
-  user   User   @relation(fields: [userId], references: [id])
+model HomeContent {
+  key     String @id // "hero", "services", "testimonials"
+  valueEn Json(storage: jsonb)
+  valueAr Json(storage: jsonb)
 
-  @@map("profile")
+  @@map("home_content")
+}
+
+model Setting {
+  key     String @id // "footer" now; later "branding", "contact", "social", etc.
+  valueEn Json(storage: jsonb)
+  valueAr Json(storage: jsonb)
+
+  @@map("setting")
 }

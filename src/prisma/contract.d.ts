@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'83c6647344d269d80e656f41eaf0446aead97fb767056c348f1e27a08d59d85e'>;
+  StorageHashBase<'300d3aa0a95b20adc2a8fc03e1f94cf1c4340f84ddbd2f73c9ef4079fbab21ef'>;
 export type ExecutionHash =
-  ExecutionHashBase<'6c9b614479151a5621b1c2575c63df2e9d2337c37dbf5ddd718554c5a5fff057'>;
+  ExecutionHashBase<'a481fca2c02f6b50bf7c9807c9b43b108b906e4bfbf88df591e88306dd434218'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -324,11 +324,17 @@ export type StorageColumnInputTypes = ColumnTypesFromStorage<
 >;
 
 export namespace Models {
-  export type public_Profile = {
-    id: FieldOutputTypes['public']['Profile']['id'];
-    userId: FieldOutputTypes['public']['Profile']['userId'];
-    user: public_User;
-    readonly [RelationKeys]?: 'user';
+  export type public_HomeContent = {
+    key: FieldOutputTypes['public']['HomeContent']['key'];
+    valueAr: FieldOutputTypes['public']['HomeContent']['valueAr'];
+    valueEn: FieldOutputTypes['public']['HomeContent']['valueEn'];
+    readonly [RelationKeys]?: never;
+  };
+  export type public_Setting = {
+    key: FieldOutputTypes['public']['Setting']['key'];
+    valueAr: FieldOutputTypes['public']['Setting']['valueAr'];
+    valueEn: FieldOutputTypes['public']['Setting']['valueEn'];
+    readonly [RelationKeys]?: never;
   };
   export type public_User = {
     accountType: FieldOutputTypes['public']['User']['accountType'];
@@ -346,7 +352,8 @@ export namespace Models {
 
 export declare const models: {
   public: {
-    Profile: Models.public_Profile;
+    HomeContent: Models.public_HomeContent;
+    Setting: Models.public_Setting;
     User: Models.public_User;
   };
 };
@@ -369,38 +376,57 @@ type ContractBase = Omit<
         readonly kind: 'postgres-schema';
         readonly entries: {
           readonly table: {
-            readonly profile: {
+            readonly home_content: {
               columns: {
-                readonly id: {
+                readonly key: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
-                readonly userId: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
+                readonly valueAr: {
+                  readonly dataType: 'pg/jsonb';
+                  readonly codecId: 'pg/jsonb@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly valueEn: {
+                  readonly dataType: 'pg/jsonb';
+                  readonly codecId: 'pg/jsonb@1';
                   readonly nullable: false;
                   readonly many: false;
                 };
               };
-              primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [{ readonly columns: readonly ['userId'] }];
+              primaryKey: { readonly columns: readonly ['key'] };
+              uniques: readonly [];
               indexes: readonly [];
-              foreignKeys: readonly [
-                {
-                  readonly source: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'profile';
-                    readonly columns: readonly ['userId'];
-                  };
-                  readonly target: {
-                    readonly namespaceId: 'public' & NamespaceId;
-                    readonly tableName: 'user';
-                    readonly columns: readonly ['id'];
-                  };
-                },
-              ];
+              foreignKeys: readonly [];
+            };
+            readonly setting: {
+              columns: {
+                readonly key: {
+                  readonly dataType: 'pg/text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly valueAr: {
+                  readonly dataType: 'pg/jsonb';
+                  readonly codecId: 'pg/jsonb@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly valueEn: {
+                  readonly dataType: 'pg/jsonb';
+                  readonly codecId: 'pg/jsonb@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['key'] };
+              uniques: readonly [];
+              indexes: readonly [];
+              foreignKeys: readonly [];
             };
             readonly user: {
               columns: {
@@ -493,41 +519,66 @@ type ContractBase = Omit<
   readonly target: 'postgres';
   readonly targetFamily: 'sql';
   readonly roots: {
-    readonly profile: { readonly namespace: 'public' & NamespaceId; readonly model: 'Profile' };
+    readonly home_content: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'HomeContent';
+    };
+    readonly setting: { readonly namespace: 'public' & NamespaceId; readonly model: 'Setting' };
     readonly user: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
   };
   readonly domain: {
     readonly namespaces: {
       readonly public: {
         readonly models: {
-          readonly Profile: {
+          readonly HomeContent: {
             readonly fields: {
-              readonly id: {
+              readonly key: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
-              readonly userId: {
+              readonly valueAr: {
                 readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
+              };
+              readonly valueEn: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
               };
             };
-            readonly relations: {
-              readonly user: {
-                readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'User' };
-                readonly cardinality: 'N:1';
-                readonly nullable: false;
-                readonly on: {
-                  readonly localFields: readonly ['userId'];
-                  readonly targetFields: readonly ['id'];
-                };
-              };
-            };
+            readonly relations: Record<string, never>;
             readonly storage: {
-              readonly table: 'profile';
+              readonly table: 'home_content';
               readonly namespaceId: 'public';
               readonly fields: {
-                readonly id: { readonly column: 'id' };
-                readonly userId: { readonly column: 'userId' };
+                readonly key: { readonly column: 'key' };
+                readonly valueAr: { readonly column: 'valueAr' };
+                readonly valueEn: { readonly column: 'valueEn' };
+              };
+            };
+          };
+          readonly Setting: {
+            readonly fields: {
+              readonly key: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly valueAr: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
+              };
+              readonly valueEn: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/jsonb@1' };
+              };
+            };
+            readonly relations: Record<string, never>;
+            readonly storage: {
+              readonly table: 'setting';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly key: { readonly column: 'key' };
+                readonly valueAr: { readonly column: 'valueAr' };
+                readonly valueEn: { readonly column: 'valueEn' };
               };
             };
           };
@@ -644,14 +695,6 @@ type ContractBase = Omit<
     readonly executionHash: ExecutionHash;
     readonly mutations: {
       readonly defaults: readonly [
-        {
-          readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
-          readonly ref: {
-            readonly entry: 'profile';
-            readonly field: 'id';
-            readonly namespace: 'public';
-          };
-        },
         {
           readonly onCreate: { readonly id: 'uuidv7'; readonly kind: 'generator' };
           readonly ref: {

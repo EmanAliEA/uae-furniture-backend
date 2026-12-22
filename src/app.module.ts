@@ -13,6 +13,11 @@ import { RateLimitModule } from './common/rate-limit.module.js';
 import { ClerkClientProvider } from './auth/providers/clerk-client.provider.js';
 import { join } from 'node:path';
 import { HeaderLocaleResolver, I18nModule, JsonI18nLoader } from '@nestjs/i18n';
+import { HomeModule } from './home/home.module.js';
+import { StorageModule, LocalDisk } from '@nestjs/storage';
+import { MediaModule } from './media/media.module.js';
+import { SettingModule } from './setting/setting.module.js';
+
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
 @Module({
@@ -31,6 +36,10 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     UsersModule,
     OtpModule,
     RedisModule,
+    MediaModule,
+    SettingModule,
+    RateLimitModule,
+    HomeModule,
     AuthenticationModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -42,7 +51,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         // TokenService issues rotating refresh tokens too (use a Redis store in prod).
       }),
     }),
-    RateLimitModule,
     I18nModule.forRoot({
       defaultLocale: 'en',
       supportedLocales: ['en', 'ar'],
@@ -50,6 +58,35 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
         path: join(import.meta.dirname, 'i18n'),
       }),
       resolvers: [new HeaderLocaleResolver('lang')],
+    }),
+    StorageModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        default: config.get<string>('STORAGE_DISK') ?? 'local',
+        disks: {
+          // Local disk for development
+          local: new LocalDisk({
+            root: './uploads',
+            publicUrl: `${config.get<string>('APP_URL') ?? 'http://localhost:3000'}/uploads`,
+          }),
+          // S3 or Cloudflare R2 for production (same API!)
+          // ...(config.get('S3_BUCKET')
+          //   ? {
+          //       s3: new S3Disk({
+          //         region: config.getOrThrow<string>('S3_REGION'),
+          //         bucket: config.getOrThrow<string>('S3_BUCKET'),
+          //         endpoint: config.get<string>('S3_ENDPOINT'), // for Cloudflare R2
+          //         credentials: {
+          //           accessKeyId: config.getOrThrow<string>('S3_ACCESS_KEY_ID'),
+          //           secretAccessKey: config.getOrThrow<string>(
+          //             'S3_SECRET_ACCESS_KEY',
+          //           ),
+          //         },
+          //       }),
+          //     }
+          //   : {}),
+        },
+      }),
     }),
   ],
   controllers: [AppController],

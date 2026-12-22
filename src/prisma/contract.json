@@ -4,8 +4,12 @@
   "target": "postgres",
   "profileHash": "3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2",
   "roots": {
-    "profile": {
-      "model": "Profile",
+    "home_content": {
+      "model": "HomeContent",
+      "namespace": "public"
+    },
+    "setting": {
+      "model": "Setting",
       "namespace": "public"
     },
     "user": {
@@ -36,52 +40,86 @@
           }
         },
         "models": {
-          "Profile": {
+          "HomeContent": {
             "fields": {
-              "id": {
+              "key": {
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
-              "userId": {
+              "valueAr": {
                 "nullable": false,
                 "type": {
-                  "codecId": "pg/text@1",
+                  "codecId": "pg/jsonb@1",
+                  "kind": "scalar"
+                }
+              },
+              "valueEn": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/jsonb@1",
                   "kind": "scalar"
                 }
               }
             },
-            "relations": {
-              "user": {
-                "cardinality": "N:1",
-                "nullable": false,
-                "on": {
-                  "localFields": [
-                    "userId"
-                  ],
-                  "targetFields": [
-                    "id"
-                  ]
-                },
-                "to": {
-                  "model": "User",
-                  "namespace": "public"
-                }
-              }
-            },
+            "relations": {},
             "storage": {
               "fields": {
-                "id": {
-                  "column": "id"
+                "key": {
+                  "column": "key"
                 },
-                "userId": {
-                  "column": "userId"
+                "valueAr": {
+                  "column": "valueAr"
+                },
+                "valueEn": {
+                  "column": "valueEn"
                 }
               },
               "namespaceId": "public",
-              "table": "profile"
+              "table": "home_content"
+            }
+          },
+          "Setting": {
+            "fields": {
+              "key": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "valueAr": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/jsonb@1",
+                  "kind": "scalar"
+                }
+              },
+              "valueEn": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/jsonb@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {},
+            "storage": {
+              "fields": {
+                "key": {
+                  "column": "key"
+                },
+                "valueAr": {
+                  "column": "valueAr"
+                },
+                "valueEn": {
+                  "column": "valueEn"
+                }
+              },
+              "namespaceId": "public",
+              "table": "setting"
             }
           },
           "User": {
@@ -200,55 +238,59 @@
       "public": {
         "entries": {
           "table": {
-            "profile": {
+            "home_content": {
               "columns": {
-                "id": {
+                "key": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
                   "nullable": false
                 },
-                "userId": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
+                "valueAr": {
+                  "codecId": "pg/jsonb@1",
+                  "dataType": "pg/jsonb",
+                  "nullable": false
+                },
+                "valueEn": {
+                  "codecId": "pg/jsonb@1",
+                  "dataType": "pg/jsonb",
                   "nullable": false
                 }
               },
-              "foreignKeys": [
-                {
-                  "index": {
-                    "unique": [
-                      "userId"
-                    ]
-                  },
-                  "source": {
-                    "columns": [
-                      "userId"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "profile"
-                  },
-                  "target": {
-                    "columns": [
-                      "id"
-                    ],
-                    "namespaceId": "public",
-                    "tableName": "user"
-                  }
-                }
-              ],
+              "foreignKeys": [],
               "indexes": [],
               "primaryKey": {
                 "columns": [
-                  "id"
+                  "key"
                 ]
               },
-              "uniques": [
-                {
-                  "columns": [
-                    "userId"
-                  ]
+              "uniques": []
+            },
+            "setting": {
+              "columns": {
+                "key": {
+                  "codecId": "pg/text@1",
+                  "dataType": "pg/text",
+                  "nullable": false
+                },
+                "valueAr": {
+                  "codecId": "pg/jsonb@1",
+                  "dataType": "pg/jsonb",
+                  "nullable": false
+                },
+                "valueEn": {
+                  "codecId": "pg/jsonb@1",
+                  "dataType": "pg/jsonb",
+                  "nullable": false
                 }
-              ]
+              },
+              "foreignKeys": [],
+              "indexes": [],
+              "primaryKey": {
+                "columns": [
+                  "key"
+                ]
+              },
+              "uniques": []
             },
             "user": {
               "checks": [
@@ -360,23 +402,12 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "83c6647344d269d80e656f41eaf0446aead97fb767056c348f1e27a08d59d85e"
+    "storageHash": "300d3aa0a95b20adc2a8fc03e1f94cf1c4340f84ddbd2f73c9ef4079fbab21ef"
   },
   "execution": {
-    "executionHash": "6c9b614479151a5621b1c2575c63df2e9d2337c37dbf5ddd718554c5a5fff057",
+    "executionHash": "a481fca2c02f6b50bf7c9807c9b43b108b906e4bfbf88df591e88306dd434218",
     "mutations": {
       "defaults": [
-        {
-          "onCreate": {
-            "id": "uuidv7",
-            "kind": "generator"
-          },
-          "ref": {
-            "entry": "profile",
-            "field": "id",
-            "namespace": "public"
-          }
-        },
         {
           "onCreate": {
             "id": "uuidv7",

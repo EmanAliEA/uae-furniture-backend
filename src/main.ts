@@ -6,13 +6,16 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import compression from 'compression';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
+import { join } from 'node:path';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     instrument: ObserveInstrument,
   });
   app.set('trust proxy', 1);
-  app.useSecurityHeaders(); // <-- built-in NestJS security headers (replaces helmet)
+  app.useSecurityHeaders({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  }); // <-- built-in NestJS security headers (replaces helmet)
   app.use(compression());
   app.enableCors();
   app.useGlobalPipes(
@@ -33,6 +36,7 @@ async function bootstrap() {
   SwaggerModule.setup('docs', app, () =>
     SwaggerModule.createDocument(app, swaggerConfig),
   );
+  app.useStaticAssets(join(process.cwd(), 'uploads'), { prefix: '/uploads' });
   await app.listen(process.env.PORT ?? 3000);
 }
 await bootstrap();
